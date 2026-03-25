@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Conflict Style Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); }
+        .card { transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+<div id="app" class="max-w-4xl mx-auto py-10 px-4">
+    <div class="gradient-bg rounded-t-2xl p-8 text-white text-center shadow-lg">
+        <h1 class="text-3xl font-bold">Conflict Mode Assessment</h1>
+        <p class="mt-2 opacity-90">Discover your team's natural response to disagreement</p>
+    </div>
+
+    <div id="intro" class="bg-white p-10 rounded-b-2xl shadow-xl text-center">
+        <h2 class="text-xl font-semibold mb-4">Instructions</h2>
+        <p class="text-gray-600 mb-8 text-left">For each of the 30 situations, select the statement that best describes how you would act. There are no right or wrong answers.</p>
+        <button onclick="startQuiz()" class="bg-indigo-600 text-white px-10 py-3 rounded-full font-bold hover:bg-indigo-700 transition">Begin Assessment</button>
+    </div>
+
+    <div id="quiz" class="hidden bg-white p-10 rounded-b-2xl shadow-xl">
+        <div class="w-full bg-gray-200 rounded-full h-2 mb-8">
+            <div id="progress" class="bg-indigo-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+        </div>
+        <h3 id="question-count" class="text-indigo-600 font-bold mb-2">Situation 1 of 30</h3>
+        <div id="options" class="space-y-4">
+            </div>
+    </div>
+
+    <div id="results" class="hidden bg-white p-10 rounded-b-2xl shadow-xl">
+        <h2 class="text-2xl font-bold text-center mb-6">Your Results</h2>
+        <div class="grid md:grid-cols-2 gap-8 items-center">
+            <canvas id="resultChart"></canvas>
+            <div id="style-descriptions" class="space-y-4 text-sm">
+                </div>
+        </div>
+        <div class="mt-10 p-6 bg-indigo-50 rounded-xl border border-indigo-100">
+            <h4 class="font-bold text-indigo-900">Manager's Insight:</h4>
+            <p id="manager-note" class="text-indigo-800 italic mt-2"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+const situations = [
+    { q: "Situation 1", options: [{ t: "There are times when I let others take responsibility for solving the problem.", s: "Avoiding" }, { t: "Rather than negotiate the things on which we disagree, I try to stress those things upon which we both agree.", s: "Accommodating" }] },
+    { q: "Situation 2", options: [{ t: "I try to find a compromise solution.", s: "Compromising" }, { t: "I attempt to deal with all of another's and my concerns.", s: "Collaborating" }] },
+    { q: "Situation 3", options: [{ t: "I am usually firm in pursuing my goals.", s: "Competing" }, { t: "I might try to soothe the other's feelings and preserve our relationship.", s: "Avoiding" }] },
+    { q: "Situation 4", options: [{ t: "I try to find a compromise solution.", s: "Compromising" }, { t: "I sometimes sacrifice my own wishes for the wishes of the other person.", s: "Accommodating" }] },
+    { q: "Situation 5", options: [{ t: "I consistently seek the other's help in working out a solution.", s: "Collaborating" }, { t: "I try to do what is necessary to avoid useless tensions.", s: "Accommodating" }] },
+    { q: "Situation 6", options: [{ t: "I try to avoid creating unpleasantness for myself.", s: "Avoiding" }, { t: "I try to win my position.", s: "Competing" }] },
+    { q: "Situation 7", options: [{ t: "I try to postpone the issue until I have had some time to think about it.", s: "Avoiding" }, { t: "I give up some points in exchange for others.", s: "Compromising" }] },
+    { q: "Situation 8", options: [{ t: "I am usually firm in pursuing my goals.", s: "Competing" }, { t: "I attempt to get all concerns and issues immediately out in the open.", s: "Collaborating" }] },
+    { q: "Situation 9", options: [{ t: "I feel that differences are not always worth worrying about.", s: "Avoiding" }, { t: "I make some effort to get my way.", s: "Competing" }] },
+    { q: "Situation 10", options: [{ t: "I am firm in pursuing my goals.", s: "Competing" }, { t: "I try to find a compromise solution.", s: "Compromising" }] },
+    { q: "Situation 11", options: [{ t: "I attempt to get all concerns and issues immediately out in the open.", s: "Collaborating" }, { t: "I might try to soothe the other's feelings and preserve our relationship.", s: "Accommodating" }] },
+    { q: "Situation 12", options: [{ t: "I sometimes avoid taking positions which would create controversy.", s: "Avoiding" }, { t: "I will let another have some of their positions if they let me have some of mine.", s: "Compromising" }] },
+    { q: "Situation 13", options: [{ t: "I propose middle ground.", s: "Compromising" }, { t: "I press to get my points made.", s: "Competing" }] },
+    { q: "Situation 14", options: [{ t: "I tell another my ideas and ask them for theirs.", s: "Collaborating" }, { t: "I try to show him the logic and benefits of my position.", s: "Competing" }] },
+    { q: "Situation 15", options: [{ t: "I might try to soothe the other's feelings and preserve our relationship.", s: "Accommodating" }, { t: "I try to do what is necessary to avoid tension.", s: "Avoiding" }] },
+    { q: "Situation 16", options: [{ t: "I try not to hurt the other's feelings.", s: "Accommodating" }, { t: "I try to convince the other person of the merits of my position.", s: "Competing" }] },
+    { q: "Situation 17", options: [{ t: "I am usually firm in pursuing my goals.", s: "Competing" }, { t: "I try to do what is necessary to avoid useless tensions.", s: "Avoiding" }] },
+    { q: "Situation 18", options: [{ t: "If it makes the other person happy, I might let them maintain their views.", s: "Accommodating" }, { t: "I will let the other person have some of their positions if they let me have some of mine.", s: "Compromising" }] },
+    { q: "Situation 19", options: [{ t: "I try to get all concerns and issues immediately out in the open.", s: "Collaborating" }, { t: "I try to postpone the issue until I have had some time to think it over.", s: "Avoiding" }] },
+    { q: "Situation 20", options: [{ t: "I attempt to immediately work through our differences.", s: "Collaborating" }, { t: "I try to find a fair combination of gains and losses for both of us.", s: "Compromising" }] },
+    { q: "Situation 21", options: [{ t: "In approaching negotiations, I try to be considerate of the other person's feelings.", s: "Accommodating" }, { t: "I always lean toward a direct discussion of the problem.", s: "Collaborating" }] },
+    { q: "Situation 22", options: [{ t: "I try to find a position that is intermediate between mine and another person's.", s: "Compromising" }, { t: "I assert my wishes.", s: "Competing" }] },
+    { q: "Situation 23", options: [{ t: "I am often concerned with satisfying all my wishes.", s: "Collaborating" }, { t: "There are times when I let others take responsibility for solving problems.", s: "Avoiding" }] },
+    { q: "Situation 24", options: [{ t: "If the other's position seems important to them, I would try to meet their wishes.", s: "Accommodating" }, { t: "I try to get the other person to settle for a compromise.", s: "Compromising" }] },
+    { q: "Situation 25", options: [{ t: "I try to show the other person the logic and benefits of my position.", s: "Competing" }, { t: "In approaching negotiations, I try to be considerate of the other person's wishes.", s: "Accommodating" }] },
+    { q: "Situation 26", options: [{ t: "I propose a middle ground.", s: "Compromising" }, { t: "I am nearly always concerned with satisfying all my wishes.", s: "Collaborating" }] },
+    { q: "Situation 27", options: [{ t: "I sometimes avoid taking positions that would create controversy.", s: "Avoiding" }, { t: "If it makes the other person happy, I might let them maintain their views.", s: "Accommodating" }] },
+    { q: "Situation 28", options: [{ t: "I am usually firm in pursuing my goals.", s: "Competing" }, { t: "I feel that differences are not always worth worrying about.", s: "Collaborating" }] },
+    { q: "Situation 29", options: [{ t: "I propose middle ground.", s: "Compromising" }, { t: "I feel that differences are not always worth worrying about.", s: "Avoiding" }] },
+    { q: "Situation 30", options: [{ t: "I try not to hurt the other person's feelings.", s: "Accommodating" }, { t: "I always share the problem with the other person so that we can work it out.", s: "Collaborating" }] }
+];
+
+let currentIndex = 0;
+let scores = { Competing: 0, Collaborating: 0, Compromising: 0, Avoiding: 0, Accommodating: 0 };
+
+function startQuiz() {
+    document.getElementById('intro').classList.add('hidden');
+    document.getElementById('quiz').classList.remove('hidden');
+    renderQuestion();
+}
+
+function renderQuestion() {
+    const q = situations[currentIndex];
+    document.getElementById('question-count').innerText = `Situation ${currentIndex + 1} of 30`;
+    document.getElementById('progress').style.width = `${(currentIndex / 30) * 100}%`;
+    
+    let html = '';
+    q.options.forEach(opt => {
+        html += `<button onclick="handleSelect('${opt.s}')" class="w-full text-left p-4 border-2 border-gray-100 rounded-xl hover:border-indigo-500 hover:bg-indigo-50 transition font-medium text-gray-700">${opt.t}</button>`;
+    });
+    document.getElementById('options').innerHTML = html;
+}
+
+function handleSelect(style) {
+    scores[style]++;
+    currentIndex++;
+    if (currentIndex < situations.length) {
+        renderQuestion();
+    } else {
+        showResults();
+    }
+}
+
+function showResults() {
+    document.getElementById('quiz').classList.add('hidden');
+    document.getElementById('results').classList.remove('hidden');
+
+    const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+    const dominant = sorted[0][0];
+    const secondary = sorted[1][0];
+
+    document.getElementById('manager-note').innerText = `Your dominant style is ${dominant}, supported by a ${secondary} approach. This indicates a unique balance in how you navigate team friction.`;
+
+    const ctx = document.getElementById('resultChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: Object.keys(scores),
+            datasets: [{
+                label: 'Your Conflict Profile',
+                data: Object.values(scores),
+                backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                borderColor: 'rgba(99, 102, 241, 1)',
+                borderWidth: 2
+            }]
+        },
+        options: { scales: { r: { beginAtZero: true, max: 12 } } }
+    });
+}
+</script>
+</body>
+</html>
